@@ -11,7 +11,6 @@
 [![GitHub stars](https://img.shields.io/github/stars/thecoolboyhan/ai-platform?style=social)](https://github.com/thecoolboyhan/ai-platform/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/thecoolboyhan/ai-platform?style=social)](https://github.com/thecoolboyhan/ai-platform/network/members)
 [![GitHub issues](https://img.shields.io/github/issues/thecoolboyhan/ai-platform)](https://github.com/thecoolboyhan/ai-platform/issues)
-[![CI](https://github.com/thecoolboyhan/ai-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/thecoolboyhan/ai-platform/actions/workflows/ci.yml)
 
 ---
 
