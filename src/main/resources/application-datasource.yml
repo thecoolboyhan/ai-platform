@@ -1,0 +1,44 @@
+# ==========================================
+# 数据库直连配置（待配置）
+# 用途：AI 中台直接连接计费数据库，替代 HTTP 调用 billing API
+# 状态：配置模板，填写真实信息后启用
+# 启用方式：application.yml 中加 spring.profiles.include: datasource
+# ==========================================
+
+spring:
+  datasource:
+    # 数据库连接信息
+    url: jdbc:mysql://[REDACTED]:3306/[REDACTED]?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: [REDACTED]
+    password: [REDACTED]
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+    # 连接池配置 (HikariCP)
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      connection-timeout: 30000
+      read-only: true                    # 只读连接，确保不会写数据
+
+# ==========================================
+# 数据表说明（待确认）
+# 以下表名根据 billing 项目的 API 推断，需确认实际表结构
+# ==========================================
+# 预计需要的表：
+#   billing_record        - 计费记录表（核心表）
+#   client_info           - 客户信息表
+#   provider_cost         - 数据源成本表
+#   billing_config        - 计费配置表
+# ==========================================
+
+# ==========================================
+# MyBatis-Plus 配置（如需使用）
+# ==========================================
+# mybatis-plus:
+#   mapper-locations: classpath:mapper/*.xml
+#   type-aliases-package: com.wiseco.aiplatform.entity
+#   configuration:
+#     map-underscore-to-camel-case: true
+#     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

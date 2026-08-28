@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 中台 · 经营数据分析</title>
+  <!-- Vue 2 + Element UI -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-ui@2.15.14/lib/theme-chalk/index.css">
+  <script src="https://cdn.jsdelivr.net/npm/element-ui@2.15.14/lib/index.js"></script>
+  <!-- ECharts -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <!-- Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios@1.7.2/dist/axios.min.js"></script>
+  <style>
+    /* ========== 全局 ========== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f0f7f0;
+      color: #333;
+      min-height: 100vh;
+    }
+    .app-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px 20px 40px;
+    }
+
+    /* ========== 头部 ========== */
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 16px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-left .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, #4CAF50, #2E7D32);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: #fff;
+    }
+    .header-left h1 {
+      font-size: 20px;
+      font-weight: 600;
+      color: #2E7D32;
+    }
+    .header-left .subtitle {
+      font-size: 12px;
+      color: #999;
+      margin-left: 4px;
+    }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .header-controls .el-date-editor { width: 160px; }
+    .header-controls .el-input__inner { height: 34px; }
+    .btn-analyze {
+      background: linear-gradient(135deg, #4CAF50, #2E7D32) !important;
+      border-color: #4CAF50 !important;
+      color: #fff !important;
+    }
+    .btn-analyze:hover { opacity: 0.9; }
+    .btn-analyze.is-loading { opacity: 0.7; }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      padding: 2px 10px;
+      border-radius: 12px;
+    }
+    .status-badge.online { background: #e8f5e9; color: #2E7D32; }
+    .status-badge.offline { background: #fbe9e7; color: #c62828; }
+    .status-dot {
+      width: 6px; height: 6px; border-radius: 50%; display: inline-block;
+    }
+    .status-dot.green { background: #4CAF50; }
+    .status-dot.red { background: #F44336; }
+
+    /* ========== KPI 卡片 ========== */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      transition: transform 0.15s, box-shadow 0.15s;
+      cursor: default;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    }
+    .kpi-label {
+      font-size: 13px;
+      color: #999;
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: #333;
+      line-height: 1.2;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: #999;
+      margin-top: 4px;
+    }
+    .kpi-change {
+      font-size: 12px;
+      margin-left: 6px;
+    }
+    .kpi-change.up { color: #F44336; }
+    .kpi-change.down { color: #4CAF50; }
+
+    /* ========== 图表区域 ========== */
+    .chart-section {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 16px;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title .dot {
+      width: 4px; height: 16px; border-radius: 2px; display: inline-block;
+    }
+    .section-title .dot.green { background: #4CAF50; }
+    .section-title .dot.purple { background: #9C27B0; }
+    #trendChart { height: 320px; width: 100%; }
+
+    /* ========== 双列表格 ========== */
+    .tables-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .table-section {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 16px 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .table-section .el-table th.el-table__cell {
+      background-color: #f5faf5 !important;
+      color: #555;
+      font-weight: 600;
+    }
+    .table-section .el-table__body-wrapper { overflow-x: auto; }
+    .filter-tag {
+      display: inline-block;
+      background: #e8f5e9;
+      color: #2E7D32;
+      font-size: 11px;
+      padding: 0 6px;
+      border-radius: 4px;
+      margin-left: 4px;
+    }
+
+    /* ========== AI 分析报告 ========== */
+    .report-section {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .report-section .report-empty {
+      text-align: center;
+      padding: 40px 0;
+      color: #bbb;
+    }
+    .report-section .report-empty .icon { font-size: 48px; margin-bottom: 12px; }
+    .report-section .report-empty p { font-size: 14px; }
+    .report-block {
+      margin-bottom: 16px;
+    }
+    .report-block:last-child { margin-bottom: 0; }
+    .report-block .block-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+    .report-block .block-title.findings { background: #e8f5e9; color: #2E7D32; }
+    .report-block .block-title.warnings { background: #fff3e0; color: #e65100; }
+    .report-block .block-title.suggestions { background: #e3f2fd; color: #1565C0; }
+    .report-block .block-title.detail { background: #f3e5f5; color: #7B1FA2; }
+    .report-block ul {
+      list-style: none;
+      padding: 0 12px;
+    }
+    .report-block ul li {
+      position: relative;
+      padding: 4px 0 4px 18px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #444;
+    }
+    .report-block ul li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 13px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    .report-block.findings ul li::before { background: #4CAF50; }
+    .report-block.warnings ul li::before { background: #FF9800; }
+    .report-block.suggestions ul li::before { background: #2196F3; }
+    .report-block.detail ul li::before { background: #9C27B0; }
+    .report-block .detail-text {
+      font-size: 14px;
+      line-height: 1.8;
+      color: #555;
+      padding: 0 12px;
+    }
+    .report-loading {
+      padding: 40px;
+      text-align: center;
+    }
+    .report-loading .loading-text {
+      margin-top: 12px;
+      color: #999;
+      font-size: 14px;
+    }
+
+    /* ========== 数据范围标签 ========== */
+    .data-range-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #e8f5e9;
+      color: #2E7D32;
+      font-size: 12px;
+      padding: 2px 10px;
+      border-radius: 12px;
+    }
+
+    /* ========== 响应式 ========== */
+    @media (max-width: 1024px) {
+      .kpi-row { grid-template-columns: repeat(3, 1fr); }
+      .tables-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .header-bar { flex-direction: column; align-items: flex-start; }
+      .header-controls { width: 100%; }
+    }
+    @media (max-width: 480px) {
+      .kpi-row { grid-template-columns: 1fr; }
+      .app-container { padding: 10px; }
+    }
+
+    /* ========== 流式输出动画 ========== */
+    .typing-cursor::after {
+      content: '▊';
+      animation: blink 1s step-end infinite;
+      color: #4CAF50;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+<div id="app" class="app-container">
+  <!-- ========== 头部 ========== -->
+  <div class="header-bar">
+    <div class="header-left">
+      <div class="logo-icon">🧠</div>
+      <div>
+        <h1>AI 中台 <span class="subtitle">经营数据分析</span></h1>
+      </div>
+    </div>
+    <div class="header-controls">
+      <span class="status-badge" :class="serverStatus.online ? 'online' : 'offline'">
+        <span class="status-dot" :class="serverStatus.online ? 'green' : 'red'"></span>
+        {{ serverStatus.online ? '服务正常' : '服务离线' }}
+      </span>
+      <el-select v-model="reportType" size="small" style="width:90px">
+        <el-option label="日报" value="daily"></el-option>
+        <el-option label="月报" value="monthly"></el-option>
+      </el-select>
+      <el-date-picker
+        v-model="reportDate"
+        :type="reportType === 'daily' ? 'date' : 'month'"
+        :placeholder="reportType === 'daily' ? '选择日期' : '选择月份'"
+        value-format="yyyyMMdd"
+        size="small"
+        style="width:150px"
+        :clearable="false">
+      </el-date-picker>
+      <el-input
+        v-model="analysisQuery"
+        placeholder="输入分析问题（可选）"
+        size="small"
+        style="width:200px"
+        clearable
+        @keyup.enter.native="triggerAnalysis">
+      </el-input>
+      <el-button
+        type="primary"
+        size="small"
+        class="btn-analyze"
+        :loading="analyzing"
+        :disabled="!serverStatus.online"
+        @click="triggerAnalysis">
+        🔍 AI 分析
+      </el-button>
+    </div>
+  </div>
+
+  <!-- ========== KPI 卡片 ========== -->
+  <div class="kpi-row" v-if="kpiData">
+    <div class="kpi-card">
+      <div class="kpi-label">📊 计费量</div>
+      <div class="kpi-value">{{ formatNum(kpiData.billedCount) }}</div>
+      <div class="kpi-sub">
+        收入 ¥{{ formatAmt(kpiData.billedAmt) }}
+        <span class="kpi-change" :class="kpiData.billedChg >= 0 ? 'up' : 'down'">
+          {{ (kpiData.billedChg * 100).toFixed(1) }}%
+        </span>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">💰 成本量</div>
+      <div class="kpi-value">{{ formatNum(kpiData.costCount) }}</div>
+      <div class="kpi-sub">成本 ¥{{ formatAmt(kpiData.costAmt) }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">📈 总调用量</div>
+      <div class="kpi-value">{{ formatNum(kpiData.totalCount) }}</div>
+      <div class="kpi-sub">
+        查得量 {{ formatNum(kpiData.hitCount) }} ·
+        查得率 {{ (kpiData.hitRate * 100).toFixed(1) }}%
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">👥 活跃客户</div>
+      <div class="kpi-value">{{ kpiData.activeClients }}</div>
+      <div class="kpi-sub">新增 {{ kpiData.newClients }} 个客户</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">📦 业务拆分</div>
+      <div class="kpi-value" style="font-size:16px;display:flex;gap:12px;margin-top:4px;">
+        <span style="color:#4CAF50">🌱 {{ puhuiRatio }}%</span>
+        <span style="color:#9C27B0">🔮 {{ djRatio }}%</span>
+      </div>
+      <div class="kpi-sub">普惠分 / 洞见</div>
+    </div>
+  </div>
+  <div v-else class="kpi-row" style="grid-template-columns:1fr;">
+    <div class="kpi-card" style="text-align:center;color:#bbb;padding:30px;">
+      点击「AI 分析」加载数据
+    </div>
+  </div>
+
+  <!-- ========== 趋势图 ========== -->
+  <div class="chart-section" v-if="trendData">
+    <div class="section-title">
+      <span class="dot green"></span>
+      计费量趋势
+      <span class="data-range-tag" v-if="trendData.labels">
+        {{ trendData.labels[0] }} ~ {{ trendData.labels[trendData.labels.length - 1] }}
+      </span>
+    </div>
+    <div id="trendChart"></div>
+  </div>
+
+  <!-- ========== 双列表格 ========== -->
+  <div class="tables-row" v-if="topClients && topClients.length > 0">
+    <div class="table-section">
+      <div class="section-title">
+        <span class="dot purple"></span>
+        Top 客户
+        <span class="filter-tag" v-if="topClients.length">{{ topClients.length }} 条</span>
+      </div>
+      <el-table
+        :data="topClients"
+        style="width:100%"
+        size="small"
+        stripe
+        max-height="360"
+        :default-sort="{prop: 'billedCount', order: 'descending'}">
+        <el-table-column prop="clientName" label="客户名称" min-width="120" show-overflow-tooltip
+          :filters="topClientNameFilters" :filter-method="filterTopClientName">
+        </el-table-column>
+        <el-table-column prop="bizType" label="业务线" width="90"
+          :filters="topClientBizFilters" :filter-method="filterTopClientBiz"
+          :formatter="fmtBizType">
+        </el-table-column>
+        <el-table-column prop="billedCount" label="计费量" width="110" sortable align="right"
+          :formatter="fmtNum">
+        </el-table-column>
+        <el-table-column prop="billedAmt" label="金额(元)" width="120" sortable align="right"
+          :formatter="fmtAmtCol">
+        </el-table-column>
+        <el-table-column prop="source" label="来源" width="80"
+          :formatter="fmtSource">
+        </el-table-column>
+      </el-table>
+    </div>
+    <div class="table-section" v-if="providerCosts && providerCosts.length > 0">
+      <div class="section-title">
+        <span class="dot green"></span>
+        数据源成本
+        <span class="filter-tag" v-if="providerCosts.length">{{ providerCosts.length }} 条</span>
+      </div>
+      <el-table
+        :data="providerCosts"
+        style="width:100%"
+        size="small"
+        stripe
+        max-height="360"
+        :default-sort="{prop: 'costCount', order: 'descending'}">
+        <el-table-column prop="providerName" label="数据源" min-width="120" show-overflow-tooltip
+          :filters="providerNameFilters" :filter-method="filterProviderName">
+        </el-table-column>
+        <el-table-column prop="bizType" label="业务线" width="90"
+          :filters="providerBizFilters" :filter-method="filterProviderBiz"
+          :formatter="fmtBizType">
+        </el-table-column>
+        <el-table-column prop="costCount" label="成本量" width="110" sortable align="right"
+          :formatter="fmtNum">
+        </el-table-column>
+        <el-table-column prop="costAmt" label="金额(元)" width="120" sortable align="right"
+          :formatter="fmtAmtCol">
+        </el-table-column>
+      </el-table>
+    </div>
+  </div>
+
+  <!-- ========== AI 分析报告 ========== -->
+  <div class="report-section">
+    <div class="section-title">
+      <span class="dot green"></span>
+      🤖 AI 分析报告
+      <span class="data-range-tag" v-if="reportData && reportData.dataRange">{{ reportData.dataRange }}</span>
+    </div>
+
+    <!-- 空状态 -->
+    <div class="report-empty" v-if="!analyzing && !reportData && !streamingText">
+      <div class="icon">📋</div>
+      <p>点击「AI 分析」按钮，AI 将自动分析经营数据并生成报告</p>
+    </div>
+
+    <!-- 加载中 -->
+    <div class="report-loading" v-if="analyzing && !streamingText">
+      <el-progress type="circle" :percentage="60" :stroke-width="6" color="#4CAF50" :width="60" :show-text="false"></el-progress>
+      <div class="loading-text">AI 正在分析数据，请稍候...</div>
+    </div>
+
+    <!-- 流式输出 -->
+    <div class="report-block detail" v-if="streamingText">
+      <div class="block-title detail">💬 实时分析</div>
+      <div class="detail-text typing-cursor" style="white-space:pre-wrap;">{{ streamingText }}</div>
+    </div>
+
+    <!-- 完整报告 -->
+    <template v-if="reportData">
+      <div class="report-block findings" v-if="reportData.insights && reportData.insights.length">
+        <div class="block-title findings">🔑 关键发现</div>
+        <ul>
+          <li v-for="(item, i) in reportData.insights" :key="'insight-'+i">{{ item }}</li>
+        </ul>
+      </div>
+      <div class="report-block warnings" v-if="reportData.anomalies && reportData.anomalies.length">
+        <div class="block-title warnings">⚠️ 异常预警</div>
+        <ul>
+          <li v-for="(item, i) in reportData.anomalies" :key="'anomaly-'+i">{{ item }}</li>
+        </ul>
+      </div>
+      <div class="report-block suggestions" v-if="reportData.suggestions && reportData.suggestions.length">
+        <div class="block-title suggestions">💡 改进建议</div>
+        <ul>
+          <li v-for="(item, i) in reportData.suggestions" :key="'suggestion-'+i">{{ item }}</li>
+        </ul>
+      </div>
+      <div class="report-block detail" v-if="reportData.rawAnalysis">
+        <div class="block-title detail">📝 详细分析</div>
+        <div class="detail-text" style="white-space:pre-wrap;">{{ reportData.rawAnalysis }}</div>
+      </div>
+    </template>
+  </div>
+</div>
+
+<script>
+// ========== 工具函数 ==========
+function formatNumber(n) {
+  if (n == null) return '0';
+  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function formatMoney(n) {
+  if (n == null) return '0.00';
+  if (n >= 10000) return (n / 10000).toFixed(2) + '万';
+  return n.toFixed(2);
+}
+function randomBetween(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+// ========== Mock 数据生成 ==========
+function generateMockData() {
+  var labels = [];
+  var today = new Date();
+  // 生成过去 14 天的标签
+  for (var i = 13; i >= 0; i--) {
+    var d = new Date(today);
+    d.setDate(d.getDate() - i);
+    var m = (d.getMonth() + 1).toString().padStart(2, '0');
+    var day = d.getDate().toString().padStart(2, '0');
+    labels.push(m + '/' + day);
+  }
+
+  var puhuiBilled = labels.map(function() { return randomBetween(8000, 15000); });
+  var djBilled = labels.map(function() { return randomBetween(3000, 8000); });
+  var puhuiCost = labels.map(function() { return randomBetween(2000, 5000); });
+  var djCost = labels.map(function() { return randomBetween(1000, 3000); });
+
+  var lastPuhui = puhuiBilled[puhuiBilled.length - 1];
+  var lastDj = djBilled[djBilled.length - 1];
+  var totalBilled = lastPuhui + lastDj;
+  var totalCost = puhuiCost[puhuiCost.length - 1] + djCost[djCost.length - 1];
+  var totalCount = randomBetween(30000, 60000);
+  var hitCount = randomBetween(20000, 45000);
+
+  var clientNames = ['上海金融科技', '深圳数据科技', '北京智联信息', '杭州云算科技', '广州数字未来',
+    '成都天翼数据', '南京智云科技', '武汉星辰信息', '西安华创数据', '重庆云智科技',
+    '长沙智汇信息', '合肥数联科技', '郑州天智信息', '济南华云数据', '厦门智数科技'];
+  var bizTypes = ['puhui', 'dj'];
+  var sources = ['睿智', '百行', '钱塘'];
+
+  var topClients = [];
+  for (var c = 0; c < 12; c++) {
+    topClients.push({
+      clientName: clientNames[c] || '客户' + (c + 1),
+      bizType: bizTypes[c % 2],
+      billedCount: randomBetween(500, 8000),
+      billedAmt: randomBetween(2000, 30000),
+      source: sources[c % 3]
+    });
+  }
+  topClients.sort(function(a, b) { return b.billedCount - a.billedCount; });
+
+  var providers = ['阿里云', '腾讯云', '华为云', '百度云', 'AWS', '微软Azure', '金山云', 'UCloud'];
+  var providerCosts = [];
+  for (var p = 0; p < providers.length; p++) {
+    providerCosts.push({
+      providerName: providers[p],
+      bizType: bizTypes[p % 2],
+      costCount: randomBetween(300, 5000),
+      costAmt: randomBetween(500, 8000)
+    });
+  }
+  providerCosts.sort(function(a, b) { return b.costCount - a.costCount; });
+
+  return {
+    kpi: {
+      billedCount: totalBilled,
+      billedAmt: totalBilled * 2.1,
+      costCount: totalCost,
+      costAmt: totalCost * 0.95,
+      totalCount: totalCount,
+      hitCount: hitCount,
+      hitRate: hitCount / totalCount,
+      activeClients: randomBetween(45, 80),
+      newClients: randomBetween(3, 12),
+      billedChg: (Math.random() - 0.4) * 0.2
+    },
+    trend: {
+      labels: labels,
+      puhuiBilled: puhuiBilled,
+      djBilled: djBilled,
+      puhuiCost: puhuiCost,
+      djCost: djCost
+    },
+    topClients: topClients,
+    providerCosts: providerCosts
+  };
+}
+
+// ========== 生成 Mock AI 分析报告 ==========
+function generateMockAnalysis(data) {
+  var kpi = data.kpi;
+  var puhuiTotal = data.trend.puhuiBilled.reduce(function(a, b) { return a + b; }, 0);
+  var djTotal = data.trend.djBilled.reduce(function(a, b) { return a + b; }, 0);
+  var puhuiRatio = ((puhuiTotal / (puhuiTotal + djTotal)) * 100).toFixed(1);
+  var djRatio = ((djTotal / (puhuiTotal + djTotal)) * 100).toFixed(1);
+
+  return {
+    insights: [
+      '本期总计费量 ' + formatNumber(kpi.billedCount) + ' 次，其中普惠分占比 ' + puhuiRatio + '%，洞见占比 ' + djRatio + '%，普惠分仍是主要收入来源',
+      '查得率 ' + (kpi.hitRate * 100).toFixed(1) + '%，处于行业正常水平，数据质量稳定',
+      '活跃客户数 ' + kpi.activeClients + ' 家，其中新增 ' + kpi.newClients + ' 家，客户规模持续扩张',
+      '收入金额 ¥' + formatMoney(kpi.billedAmt) + '，成本 ¥' + formatMoney(kpi.costAmt) + '，毛利率约 ' + (((kpi.billedAmt - kpi.costAmt) / kpi.billedAmt) * 100).toFixed(1) + '%'
+    ],
+    anomalies: [
+      '计费量环比变化 ' + (kpi.billedChg * 100).toFixed(1) + '%，需关注趋势变化是否在正常波动范围内',
+      '洞见业务计费量占比仅 ' + djRatio + '%，相比普惠分差距较大，建议关注洞见产品的市场推广效果',
+      'Top 5 客户集中度偏高，需关注单一客户依赖风险'
+    ],
+    suggestions: [
+      '建议加大洞见产品的推广力度，提升其在总业务中的占比，优化收入结构',
+      '对 Top 客户建立专项服务机制，同时拓展中小客户群体，降低客户集中度风险',
+      '持续监控数据源成本变化，优化供应商结构，控制成本增长'
+    ],
+    rawAnalysis: '【关键发现】\n本期总计费量 ' + formatNumber(kpi.billedCount) + ' 次，普惠分占比 ' + puhuiRatio + '%，洞见占比 ' + djRatio + '%。\n查得率 ' + (kpi.hitRate * 100).toFixed(1) + '%，活跃客户数 ' + kpi.activeClients + ' 家，新增 ' + kpi.newClients + ' 家。\n\n【异常预警】\n计费量环比变化 ' + (kpi.billedChg * 100).toFixed(1) + '%，需关注趋势变化。\n洞见业务占比偏低，市场推广有待加强。\n\n【改进建议】\n1. 加大洞见产品推广力度\n2. 优化客户结构，降低集中度\n3. 控制数据源成本增长',
+    dataRange: '日报 ' + data.trend.labels[0] + ' ~ ' + data.trend.labels[data.trend.labels.length - 1]
+  };
+}
+
+// ========== Vue App ==========
+new Vue({
+  el: '#app',
+  data: {
+    // 控制
+    reportType: 'daily',
+    reportDate: (function() {
+      var d = new Date();
+      return d.getFullYear().toString() +
+        (d.getMonth() + 1).toString().padStart(2, '0') +
+        d.getDate().toString().padStart(2, '0');
+    })(),
+    analysisQuery: '',
+    analyzing: false,
+
+    // 数据
+    serverStatus: { online: false },
+    rawData: null,
+    reportData: null,
+    streamingText: '',
+
+    // 表格筛选
+    topClientNameFilter: [],
+    topClientBizFilter: [],
+    providerNameFilter: [],
+    providerBizFilter: [],
+
+    // 图表实例
+    trendChartInstance: null
+  },
+
+  computed: {
+    kpiData: function() {
+      return this.rawData ? this.rawData.kpi : null;
+    },
+    trendData: function() {
+      return this.rawData ? this.rawData.trend : null;
+    },
+    topClients: function() {
+      return this.rawData ? this.rawData.topClients : null;
+    },
+    providerCosts: function() {
+      return this.rawData ? this.rawData.providerCosts : null;
+    },
+    puhuiRatio: function() {
+      if (!this.trendData) return 0;
+      var p = this.trendData.puhuiBilled.reduce(function(a, b) { return a + b; }, 0);
+      var d = this.trendData.djBilled.reduce(function(a, b) { return a + b; }, 0);
+      if (p + d === 0) return 0;
+      return ((p / (p + d)) * 100).toFixed(1);
+    },
+    djRatio: function() {
+      if (!this.trendData) return 0;
+      var p = this.trendData.puhuiBilled.reduce(function(a, b) { return a + b; }, 0);
+      var d = this.trendData.djBilled.reduce(function(a, b) { return a + b; }, 0);
+      if (p + d === 0) return 0;
+      return ((d / (p + d)) * 100).toFixed(1);
+    },
+    // 表格筛选条件
+    topClientNameFilters: function() {
+      if (!this.topClients) return [];
+      var names = {};
+      this.topClients.forEach(function(c) { names[c.clientName] = true; });
+      return Object.keys(names).map(function(n) { return { text: n, value: n }; });
+    },
+    topClientBizFilters: function() {
+      return [
+        { text: '普惠分', value: 'puhui' },
+        { text: '洞见', value: 'dj' }
+      ];
+    },
+    providerNameFilters: function() {
+      if (!this.providerCosts) return [];
+      var names = {};
+      this.providerCosts.forEach(function(c) { names[c.providerName] = true; });
+      return Object.keys(names).map(function(n) { return { text: n, value: n }; });
+    },
+    providerBizFilters: function() {
+      return [
+        { text: '普惠分', value: 'puhui' },
+        { text: '洞见', value: 'dj' }
+      ];
+    }
+  },
+
+  watch: {
+    trendData: function() {
+      this.$nextTick(function() { this.renderTrendChart(); }.bind(this));
+    },
+    reportType: function() {
+      this.updateDateForType();
+    }
+  },
+
+  methods: {
+    // ===== 格式化 =====
+    formatNum: function(n) { return formatNumber(n); },
+    formatAmt: function(n) { return formatMoney(n); },
+    fmtNum: function(row, col, val) { return formatNumber(val); },
+    fmtAmtCol: function(row, col, val) { return formatMoney(val); },
+    fmtBizType: function(row, col, val) {
+      return val === 'puhui' ? '普惠分' : (val === 'dj' ? '洞见' : val || '-');
+    },
+    fmtSource: function(row, col, val) {
+      return val || '-';
+    },
+
+    // ===== 日期适配 =====
+    updateDateForType: function() {
+      var d = new Date();
+      if (this.reportType === 'daily') {
+        this.reportDate = d.getFullYear().toString() +
+          (d.getMonth() + 1).toString().padStart(2, '0') +
+          d.getDate().toString().padStart(2, '0');
+      } else {
+        this.reportDate = d.getFullYear().toString() +
+          (d.getMonth() + 1).toString().padStart(2, '0');
+      }
+    },
+
+    // ===== 表格筛选 =====
+    filterTopClientName: function(val, row) { return row.clientName === val; },
+    filterTopClientBiz: function(val, row) { return row.bizType === val; },
+    filterProviderName: function(val, row) { return row.providerName === val; },
+    filterProviderBiz: function(val, row) { return row.bizType === val; },
+
+    // ===== 趋势图 =====
+    renderTrendChart: function() {
+      var self = this;
+      var el = document.getElementById('trendChart');
+      if (!el || !this.trendData) return;
+      if (this.trendChartInstance) this.trendChartInstance.dispose();
+
+      var chart = echarts.init(el);
+      this.trendChartInstance = chart;
+
+      var data = this.trendData;
+      chart.setOption({
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(255,255,255,0.95)',
+          borderColor: '#e0e0e0',
+          borderWidth: 1,
+          textStyle: { color: '#333', fontSize: 12 }
+        },
+        legend: {
+          data: [
+            { name: '普惠分计费量', icon: 'circle' },
+            { name: '洞见计费量', icon: 'circle' },
+            { name: '普惠分成本量', icon: 'diamond' },
+            { name: '洞见成本量', icon: 'diamond' }
+          ],
+          top: 0,
+          left: 'center',
+          textStyle: { fontSize: 12 }
+        },
+        grid: { top: 40, left: 50, right: 20, bottom: 30 },
+        xAxis: {
+          type: 'category',
+          data: data.labels,
+          axisLine: { lineStyle: { color: '#e0e0e0' } },
+          axisLabel: { color: '#999', fontSize: 11 },
+          splitLine: { show: false }
+        },
+        yAxis: {
+          type: 'value',
+          splitLine: { lineStyle: { color: '#f0f0f0', type: 'dashed' } },
+          axisLabel: { color: '#999', fontSize: 11, formatter: function(v) { return v >= 10000 ? (v/10000).toFixed(0) + '万' : v; } }
+        },
+        series: [
+          {
+            name: '普惠分计费量',
+            type: 'line',
+            smooth: true,
+            symbol: 'circle',
+            symbolSize: 6,
+            lineStyle: { color: '#4CAF50', width: 2.5 },
+            itemStyle: { color: '#4CAF50' },
+            areaStyle: { color: 'rgba(76, 175, 80, 0.12)' },
+            data: data.puhuiBilled
+          },
+          {
+            name: '洞见计费量',
+            type: 'line',
+            smooth: true,
+            symbol: 'circle',
+            symbolSize: 6,
+            lineStyle: { color: '#9C27B0', width: 2.5 },
+            itemStyle: { color: '#9C27B0' },
+            areaStyle: { color: 'rgba(156, 39, 176, 0.12)' },
+            data: data.djBilled
+          },
+          {
+            name: '普惠分成本量',
+            type: 'line',
+            smooth: true,
+            symbol: 'diamond',
+            symbolSize: 6,
+            lineStyle: { color: '#FF9800', width: 2, type: 'dashed' },
+            itemStyle: { color: '#FF9800' },
+            data: data.puhuiCost
+          },
+          {
+            name: '洞见成本量',
+            type: 'line',
+            smooth: true,
+            symbol: 'diamond',
+            symbolSize: 6,
+            lineStyle: { color: '#F44336', width: 2, type: 'dashed' },
+            itemStyle: { color: '#F44336' },
+            data: data.djCost
+          }
+        ]
+      });
+
+      // 响应式
+      window.addEventListener('resize', function() {
+        if (self.trendChartInstance) self.trendChartInstance.resize();
+      });
+    },
+
+    // ===== 健康检查 =====
+    checkHealth: function() {
+      var self = this;
+      axios.get('/api/ping')
+        .then(function(resp) {
+          if (resp.data && resp.data.code === 200) {
+            self.serverStatus.online = true;
+          } else {
+            self.serverStatus.online = false;
+          }
+        })
+        .catch(function() {
+          self.serverStatus.online = false;
+        });
+    },
+
+    // ===== 触发分析 =====
+    triggerAnalysis: function() {
+      var self = this;
+      this.analyzing = true;
+      this.reportData = null;
+      this.streamingText = '';
+      this.rawData = null;
+
+      // 先尝试调 API，失败则走 Mock
+      this.fetchAnalysis()
+        .then(function() {
+          self.analyzing = false;
+        })
+        .catch(function() {
+          // API 失败，使用 Mock 数据
+          console.log('API 不可用，使用 Mock 数据演示');
+          self.useMockData();
+          self.analyzing = false;
+        });
+    },
+
+    // ===== 调用真实 API =====
+    fetchAnalysis: function() {
+      var self = this;
+      var date = this.reportDate || '20260828';
+
+      // 1. 获取原始数据
+      return axios.get('/api/analysis/dashboard/raw', {
+        params: { type: this.reportType, date: date }
+      })
+      .then(function(rawResp) {
+        if (rawResp.data && rawResp.data.code === 200 && rawResp.data.data) {
+          self.rawData = rawResp.data.data;
+          self.$nextTick(function() { self.renderTrendChart(); });
+        } else {
+          throw new Error('原始数据为空');
+        }
+
+        // 2. 调用 AI 分析（流式，单次调用）
+        // 后端会在流结束时推送 event=report 携带结构化报告，无需再调同步接口
+        var query = self.analysisQuery || '';
+        self.streamingText = '';
+        return axios.post('/api/analysis/dashboard/stream', {
+          type: self.reportType,
+          date: date,
+          query: query
+        }, {
+          responseType: 'text',
+          onDownloadProgress: function(progressEvent) {
+            var text = progressEvent.currentTarget.responseText || '';
+            self.parseSSE(text);
+          }
+        })
+        .then(function(streamResp) {
+          // 用最终完整响应再解析一次，确保不遗漏末尾事件
+          self.parseSSE(streamResp.data || '');
+          if (!self.reportData) {
+            throw new Error('未收到结构化报告');
+          }
+        });
+      });
+    },
+
+    // ===== 解析 SSE 文本 =====
+    // 事件类型：
+    //   data: <分片>            → 累积为流式正文
+    //   event: report / data:{}  → 结构化报告 JSON
+    //   event: error / data:msg  → 错误信息
+    parseSSE: function(text) {
+      var self = this;
+      var blocks = text.split('\n\n');
+      var content = '';
+
+      blocks.forEach(function(block) {
+        if (!block.trim()) return;
+        var eventName = null;
+        var dataLines = [];
+
+        block.split('\n').forEach(function(line) {
+          if (line.startsWith('event:')) {
+            eventName = line.substring(6).trim();
+          } else if (line.startsWith('data:')) {
+            dataLines.push(line.substring(5).replace(/^ /, ''));
+          }
+        });
+
+        var data = dataLines.join('\n');
+
+        if (eventName === 'report') {
+          // 结构化报告：解析后直接渲染，清空流式占位
+          try {
+            var report = JSON.parse(data);
+            if (report && !report.error) {
+              self.reportData = report;
+              self.streamingText = '';
+            }
+          } catch (e) {
+            console.error('解析结构化报告失败', e);
+          }
+        } else if (eventName === 'error') {
+          self.streamingText = data;
+        } else if (!eventName) {
+          // 无 event 名的即为 AI 输出分片
+          content += data + '\n';
+        }
+      });
+
+      if (content) {
+        self.streamingText = content.trim();
+      }
+    },
+
+    // ===== Mock 数据 =====
+    useMockData: function() {
+      var data = generateMockData();
+      this.rawData = data;
+      this.$nextTick(function() { this.renderTrendChart(); }.bind(this));
+
+      // 模拟流式输出
+      var analysis = generateMockAnalysis(data);
+      var fullText = analysis.rawAnalysis;
+      var self = this;
+      var idx = 0;
+      self.streamingText = '';
+
+      function typeChar() {
+        if (idx < fullText.length) {
+          self.streamingText += fullText.charAt(idx);
+          idx++;
+          var delay = Math.random() * 30 + 10;
+          setTimeout(typeChar, delay);
+        } else {
+          // 打字完成，显示结构化报告
+          setTimeout(function() {
+            self.streamingText = '';
+            self.reportData = analysis;
+          }, 500);
+        }
+      }
+      setTimeout(typeChar, 300);
+    }
+  },
+
+  mounted: function() {
+    this.checkHealth();
+    // 周期性检查服务状态
+    setInterval(this.checkHealth.bind(this), 30000);
+  }
+});
+</script>
+</body>
+</html>

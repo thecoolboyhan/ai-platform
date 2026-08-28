@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: ai-platform
+
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        model: deepseek-r1:7b
+        options:
+          temperature: 0.2
+          top-p: 0.9
+
+  # ========== 虚拟线程（Java 21 正式特性） ==========
+  # 本项目是阻塞 IO 密集场景（HTTP 调 billing + 等待 Ollama 推理），
+  # 虚拟线程让每个请求不再独占一个昂贵的平台线程，可支撑极高并发。
+  # 启用后 Spring Boot 4 会把 Tomcat 的请求处理线程、@Async 等自动切换到虚拟线程。
+  threads:
+    virtual:
+      enabled: true
+
+# ========== 数据源配置（billing 项目） ==========
+billing:
+  api:
+    base-url: http://localhost:8080
+    connect-timeout-ms: 10000
+    read-timeout-ms: 30000
+    endpoints:
+      dashboard: /api/dashboard/data
+      top-clients: /api/dashboard/topClients
+      provider-costs: /api/dashboard/providerCosts
+
+# ========== AI 分析配置 ==========
+analysis:
+  max-tokens: 2048
+  default-query: "请分析这份经营数据，指出关键发现、异常点和改进建议。"
+  history:
+    dir: analysis-history
+    enabled: true
+
+# ========== Actuator ==========
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+server:
+  port: 8081
