@@ -4,13 +4,24 @@
 
 > **项目定位**：这是一个**学习型项目**——让项目所有者通过实践熟悉 Java / Spring 生态最新特性。业务功能是载体，掌握新特性才是目的。
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![Java 25](https://img.shields.io/badge/Java-25-orange.svg)](https://openjdk.org/projects/jdk/25/)
+[![Spring Boot 4.1](https://img.shields.io/badge/Spring_Boot-4.1.1-brightgreen.svg)](https://spring.io/projects/spring-boot)
+[![Spring AI 2.0](https://img.shields.io/badge/Spring_AI-2.0.1-blue.svg)](https://spring.ai/)
+[![GitHub stars](https://img.shields.io/github/stars/thecoolboyhan/ai-platform?style=social)](https://github.com/thecoolboyhan/ai-platform/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/thecoolboyhan/ai-platform?style=social)](https://github.com/thecoolboyhan/ai-platform/network/members)
+[![GitHub issues](https://img.shields.io/github/issues/thecoolboyhan/ai-platform)](https://github.com/thecoolboyhan/ai-platform/issues)
+[![CI](https://github.com/thecoolboyhan/ai-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/thecoolboyhan/ai-platform/actions/workflows/ci.yml)
+
 ---
 
 ## ⭐ Star 历史
 
-![Star History](https://api.star-history.com/svg?repos=thecoolboyhan/ai-platform&type=Date)
+> 当前项目为新创建，Star 历史图表将在积累一定数据后显示。
 
-> 数据来源：[star-history.com](https://star-history.com/#thecoolboyhan/ai-platform)
+[![Star History Chart](https://api.star-history.com/svg?repos=thecoolboyhan/ai-platform&type=Date)](https://star-history.com/#thecoolboyhan/ai-platform&Date)
+
+*图表来源: [star-history.com](https://star-history.com)*
 
 ---
 
