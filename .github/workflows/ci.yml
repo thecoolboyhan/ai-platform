@@ -23,11 +23,18 @@ jobs:
           distribution: 'graalvm'
           cache: 'maven'
 
-      - name: Build with Maven
-        run: ./mvnw clean package -DskipTests
+      - name: Build with Maven (编译期 --enable-preview)
+        run: ./mvnw clean package -DskipTests -Dmaven.compiler.compilerArgs="--enable-preview"
 
-      - name: Run tests
-        run: ./mvnw test
+      - name: Run tests (运行期 --enable-preview)
+        run: ./mvnw test -Dspring-boot.run.jvmArguments="--enable-preview"
 
-  # 注意：本项目使用 preview 特性，需同时配置编译期和运行期 --enable-preview
-  # GitHub Actions 环境已默认支持，无需额外配置
+  # 【重要说明】
+  # 本项目使用 StructuredTaskScope（JEP 505 结构化并发），在 Java 25 中仍是 preview 特性。
+  # 编译期与运行期必须同时带 --enable-preview，否则 class 加载时会抛
+  # UnsupportedClassVersionError: Preview features are not enabled
+  #
+  # pom.xml 已配置：
+  # - maven-compiler-plugin: <compilerArgs>--enable-preview</compilerArgs>
+  # - spring-boot-maven-plugin: <jvmArguments>--enable-preview</jvmArguments>
+  # GitHub Actions 需显式传递这些参数（见上）。
