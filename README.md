@@ -6,6 +6,14 @@
 
 ---
 
+## ⭐ Star 历史
+
+![Star History](https://api.star-history.com/svg?repos=thecoolboyhan/ai-platform&type=Date)
+
+> 数据来源：[star-history.com](https://star-history.com/#thecoolboyhan/ai-platform)
+
+---
+
 ## 特性一览
 
 | 功能 | 说明 |
